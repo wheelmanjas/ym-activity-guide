@@ -2462,7 +2462,7 @@ function emailDialog(){
     $("emSend").disabled = true; say("Sending…");
     let r; try { r = await api("/api/plan/" + encodeURIComponent(plan.code) + "/emails", {method: "POST", body: JSON.stringify({emails, adult: true})}); } catch(e) { r = {ok: false, body: {}}; }
     $("emSend").disabled = false;
-    if (r.ok && r.body.sent === emails.length) { cloudMeta.emails = r.body.emails; say(`Sent! Look for an email from Youth Activity Guide${emails.length > 1 ? " in each inbox" : ""}. Check spam if it's not there in a few minutes.`); $("emSend").hidden = true; $("emCancel").textContent = "Done"; return; }
+    if (r.ok && r.body.sent === emails.length) { cloudMeta.emails = r.body.emails; say(`Sent! Look for an email from Youth Activity Guide${emails.length > 1 ? " in each inbox" : ""}. Not there in a few minutes? Check your junk or spam folder and mark it "Not spam" so future emails arrive.`); $("emSend").hidden = true; $("emCancel").textContent = "Done"; return; }
     if (r.ok) { cloudMeta.emails = r.body.emails; msg.hidden = false; msg.style.color = ""; msg.innerHTML = `${r.body.capped ? "We've hit today's email limit, so" : "Some emails couldn't be sent right now, so"} copy your link instead. ${r.body.sent ? "(" + r.body.sent + " sent.)" : ""} The email${emails.length > 1 ? "s are" : " is"} saved on the plan for “Forgot your code?”.${linkRow("emLink", editLink())}`; wireCopies(); return; }
     say(r.body && r.body.error ? r.body.error : "Couldn't send right now. Copy your link instead.", true);
   };
@@ -2495,7 +2495,7 @@ function wireRecover(){
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { m.style.color = "var(--danger)"; m.textContent = "Check the email address."; return; }
     m.textContent = "Sending…";
     let r; try { r = await api("/api/recover", {method: "POST", body: JSON.stringify({email: v})}); } catch(err) { r = {ok: false, body: {}}; }
-    m.textContent = r.ok ? "If that email is on any plans, we just sent the links. Check your spam folder too. Nothing there? Ask another leader in your ward: anyone with the link can add you." : (r.body && r.body.error) || "Can't reach saved plans right now. Check your connection.";
+    m.textContent = r.ok ? "If that email is on any plans, we just sent the links. Check your junk or spam folder too, and mark it "Not spam". Nothing there? Ask another leader in your ward: anyone with the link can add you." : (r.body && r.body.error) || "Can't reach saved plans right now. Check your connection.";
     if (!r.ok) m.style.color = "var(--danger)";
   };
 }
