@@ -238,6 +238,30 @@ footer{border-top:1px solid var(--line);padding-block:18px;color:var(--muted);fo
 #planner select.sel,#planner input.inp{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 10px;min-width:0}
 #planner .save{font-size:.82rem;color:var(--muted);font-family:var(--f-mono)}
 #planner .save.warn{color:var(--amber)}
+#planner .btn.exp{font-weight:600;font-size:.85rem;opacity:.9}
+#planner .cloudbar{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
+#planner .cbrow{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+#planner .cbid{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+#planner .cbtitle{font-weight:700}
+#planner .cbcode strong{font-family:var(--f-mono);font-size:1.15rem;letter-spacing:.04em}
+#planner .cbacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#planner .cbhint,#planner .cloudnote{margin:0;font-size:.85rem;color:var(--muted)}
+#planner .cloudnote{margin:0 0 10px}
+#planner .keepcard{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:40;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+#planner .keepcard p{margin:0 0 6px}
+#planner .keepcard .kc{font-family:var(--f-mono);font-size:1.15rem}
+#planner .keepcard .kh{color:var(--muted);font-size:.92rem}
+#planner .kacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+#planner .emrow{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+#planner .emrow .inp{flex:1}
+#planner .linkout{display:flex;gap:6px;align-items:center;margin:4px 0 10px}
+#planner .linkout .inp{flex:1;font-family:var(--f-mono);font-size:.82rem}
+#planner .codebox{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+#planner .codebox .inp{flex:1 1 200px}
+#planner .imperr{color:var(--danger)}
+#planner .verlist{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+#planner .verlist .planitem{display:flex;justify-content:space-between;gap:10px;align-items:center}
+@media (max-width:700px){#planner .keepcard{bottom:8px}#planner .cbacts .btn{flex:1 1 auto}}
 #planner .banner{background:var(--amber-soft);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 #planner .banner p{margin:0;max-width:75ch}
 #planner .setup{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;align-items:end}
@@ -462,11 +486,31 @@ footer{border-top:1px solid var(--line);padding-block:18px;color:var(--muted);fo
     <div class="planbar">
       <button class="btn" id="openBtn" type="button">Open a plan</button>
       <button class="btn primary" id="newBtn" type="button">New plan</button>
-      <button class="btn" id="copyBtn" type="button">Copy for Google Sheets</button>
-      <button class="btn" id="dlBtn" type="button">Download .csv</button>
+      <button class="btn ghost exp" id="copyBtn" type="button">Copy for Google Sheets</button>
+      <button class="btn ghost exp" id="dlBtn" type="button">Download .csv</button>
+      <button class="btn ghost exp" id="importBtn" type="button">Import a plan</button>
       <span class="save" id="saveState" aria-live="polite"></span>
     </div>
   </header>
+  <section class="cloudbar" id="cloudBar" hidden aria-label="Your plan code">
+    <div class="cbrow">
+      <span class="cbid"><span class="cbtitle" id="cbTitle"></span><span class="cbcode">Plan code <strong id="cbCode"></strong> <button type="button" class="linkbtn" id="cbCopyCode">Copy</button></span></span>
+      <span class="cbacts">
+        <button class="btn" type="button" id="cbShare">Share</button>
+        <button class="btn" type="button" id="cbEmail">Email me the link</button>
+        <a class="btn" id="cbText" href="#" hidden>Text me the code</a>
+        <button class="btn ghost" type="button" id="cbCopy">Copy link</button>
+        <button class="linkbtn" type="button" id="cbVersions">Earlier versions</button>
+      </span>
+    </div>
+    <p class="cbhint" id="cbHint">Use your code to open this plan on any device, or share it with your presidency. Anyone with the link can edit.</p>
+  </section>
+  <p class="cloudnote" id="cloudNote" hidden>Plans are saved to the cloud so you can open them anywhere with your code. We count which activities get planned (activities and rough area only — no names or notes) to improve the guide. <a href="#privacy">Privacy</a></p>
+  <div class="keepcard" id="keepCard" hidden role="region" aria-labelledby="keepH">
+    <p id="keepH"><strong>Your plan is saved.</strong> Its code is <strong class="kc" id="keepCode"></strong>.</p>
+    <p class="kh">Get the link so you (or the next adviser) can find it anytime.</p>
+    <div class="kacts"><button class="btn primary" type="button" id="keepEmail">Email me the link</button><a class="btn" id="keepText" href="#" hidden>Text me the link</a><button class="btn" type="button" id="keepCopy">Copy link</button><button class="linkbtn" type="button" id="keepNo">Not now</button></div>
+  </div>
 
   <div class="banner" id="sampleBanner" hidden>
     <p id="sampleText"></p>
@@ -610,7 +654,7 @@ function boxMixRows(lists){
   const multi = n ? Math.round(100 * lists.filter(b => b.length > 1).length / n) : 0;
   return {rows, multi, n};
 }
-window.YMGuide = {side: () => SIDE, A, AW, COMBINED, ov: NEW_OV, SERIES, BOXES, BOX_TARGET, boxesOf, boxMixRows};
+window.YMGuide = {side: () => SIDE, setSide: s => setSide(s, false), A, AW, COMBINED, ov: NEW_OV, SERIES, BOXES, BOX_TARGET, boxesOf, boxMixRows};
 const grpTags = a => a.side === "both" ? pairTags(a.q) : a.side === "yw" ? a.g.split("").map(x => `<span class="tag">${GN[x]}</span>`).join("") : qtags(a.q);
 const pairTags = q => String(q).split("").filter(x => Q2G[x]).map(x => `<span class="tag">${QN[x]} + ${GN[Q2G[x]]}</span>`).join("");
 const isVetted = id => { const d = detailOf(id); return VETTED.includes(id) || !!(d && (d.status === "vetted" || d.source === "deacon")); };
@@ -1048,8 +1092,25 @@ function leaders(){
     <li><a href="https://www.churchofjesuschrist.org/study/manual/aaronic-priesthood-quorum-camp-guide?lang=eng" target="_blank" rel="noopener">Aaronic Priesthood Quorum Camp Guide</a></li>
     <li><a href="https://www.churchofjesuschrist.org/study/manual/young-women-camp-guide?lang=eng" target="_blank" rel="noopener">Young Women Camp Guide</a></li>
     <li><a href="https://www.churchofjesuschrist.org/study/manual/general-handbook/11-young-women?lang=eng" target="_blank" rel="noopener">General Handbook 11: Young Women</a></li>
+    <li><a href="#privacy">Saved plans and privacy</a></li>
     <li>Church camp reservations: camping.ChurchofJesusChrist.org (ward youth groups book starting the third Monday in November for their assigned camp and the fourth Monday for any camp; stakes book two weeks earlier)</li>
   </ul></aside></div></div>`;
+}
+
+/* privacy note for saved plans (linked from the planner) */
+function privacy(){
+  return `<div class="page">
+  <div><span class="eyebrow">Privacy</span><h1 class="h1" style="margin-top:6px">Saved plans and privacy</h1></div>
+  <div class="box" style="display:flex;flex-direction:column;gap:10px;max-width:760px">
+    <h2 style="margin:0">What's saved</h2>
+    <ul style="margin:0">
+      <li><strong>Your plan</strong> is saved on this device and in the cloud under its plan code, so you can open it anywhere. Anyone with the code or the edit link can open and change it, so share it only with your presidency and advisers. The view-only link lets youth and parents see the plan without changing it.</li>
+      <li><strong>Emails you add</strong> are used only to send links to that plan. We store a scrambled fingerprint of each address (a one-way hash), not the address itself. Every email has a link to remove it. Emails on plans nobody has opened for two years are deleted.</li>
+      <li><strong>What we count:</strong> which activities get planned, the months they're planned for, Young Men or Young Women, and a rough area (city or region from the network, never your address or IP). This helps improve the guide. Ward names, adviser names, notes and emails are never part of these counts.</li>
+      <li><strong>No accounts, no ads, no tracking cookies.</strong> Adult leaders only, please: youth can use the plan code or the view-only link.</li>
+    </ul>
+    <p style="margin:0">Questions or want a plan deleted? Use <a href="#submit">Suggest changes</a> and include the plan code.</p>
+  </div></div>`;
 }
 
 function submit(){
@@ -1261,7 +1322,7 @@ function notFound(){ return `<div class="page"><h1 class="h1">Page not found</h1
 /* ---------- router ---------- */
 function route(){
   const h = (location.hash || "#home").slice(1);
-  const isPlan = h === "plan";
+  const isPlan = h === "plan" || /^(plan|view)=/.test(h);
   document.getElementById("planner").hidden = !isPlan; app.hidden = isPlan;
   if (isPlan) { document.querySelectorAll("#links a[data-r]").forEach(a => a.setAttribute("aria-current", a.dataset.r === "plan" ? "page" : "false")); window.scrollTo(0,0); return; }
   if (h.startsWith("a-")) { const t = ACT[h.slice(2)]; if (t && t.side !== "both" && t.side !== SIDE) { const tw = typeof twinOf === "function" ? twinOf(t, SIDE) : null; if (tw) { history.replaceState(null, "", "#a-" + tw.id); return route(); } setSide(t.side, false); } }
@@ -1276,6 +1337,7 @@ function route(){
   else if (h === "money") html = moneyPage(), key = "money";
   else if (h === "series") html = series();
   else if (h === "leaders") html = leaders();
+  else if (h === "privacy") html = privacy();
   else if (h === "submit") html = submit();
   else html = notFound();
   app.innerHTML = html;
@@ -1706,6 +1768,7 @@ function renderSetup(){
   $("setupSum").textContent = plan.ward ? `${plan.ward} · ${QNAME[plan.quorum] || ""} · ${MON[Number(plan.start.slice(5))-1].slice(0,3)} ${plan.start.slice(0,4)}, ${plan.months} months · ${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][plan.night]}` : "Add your ward name to save";
   if (isDraft || !plan.ward) $("setupBox").open = true;
   $("advBanner").hidden = !!((adv[0]||"").trim() && (adv[1]||"").trim());
+  renderCloud();
 }
 
 function syncSideUI(){
@@ -1923,7 +1986,7 @@ function moveSlot(from, to){
   if (a) plan.slots[to] = a; else delete plan.slots[to];
   if (b) plan.slots[from] = b; else delete plan.slots[from];
 }
-function changed(){ plan.updatedAt = new Date().toISOString(); renderSetup(); renderBalance(); renderCal(); renderBank(); renderPick(); queueSave(); emitPool(); }
+function changed(){ plan.updatedAt = new Date().toISOString(); renderSetup(); renderBalance(); renderCal(); renderBank(); renderPick(); queueSave(); emitPool(); maybeKeepCard(); }
 
 /* ---------- saving ---------- */
 function setSave(t, warn){ const el = $("saveState"); el.textContent = t; el.classList.toggle("warn", !!warn); }
@@ -1947,7 +2010,7 @@ async function doSave(){
       if (stored && (!base || stored.updatedAt !== base.updatedAt)) { plan = fixPlan(mergePlans(base, plan, stored)); out = clone(plan); delete out.sample; renderAll(); }
       try { localStorage.setItem("qyp-plan-" + id, JSON.stringify(out)); localStorage.setItem(lastKey(), id); } catch(e){}
       base = clone(out); upsertPlan(id, out);
-      setSave("Saved in this browser only", true);
+      if (cloud) cloudPush(); else setSave("Saved in this browser only", true);
     }
   } catch (e) {
     if (e && e.code === "invalid_argument") { readOnly = true; setRO("You can view these plans, but you don't have permission to change them. Ask Jason to add you as a contributor."); renderAll(); }
@@ -1959,7 +2022,7 @@ async function doSave(){
 function setRO(t){ $("roText").textContent = t; $("roBanner").hidden = !t; }
 
 /* ---------- dialogs ---------- */
-function modal(html){ $("dlg").innerHTML = html; $("modal").hidden = false; const f = $("dlg").querySelector("input,select,button"); if (f) f.focus(); }
+function modal(html){ const kc = $("keepCard"); if (kc) kc.hidden = true; $("dlg").innerHTML = html; $("modal").hidden = false; const f = $("dlg").querySelector("input,select,button"); if (f) f.focus(); }
 function closeModal(){ $("modal").hidden = true; }
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("modal").hidden) closeModal(); else if (pick) { pick = null; renderBank(); renderCal(); renderPick(); } } });
@@ -1985,7 +2048,7 @@ function newPlanDialog(){
     const p = newPlanObj({ward, advA:$("nAdvA").value.trim(), advB:$("nAdvB").value.trim(), quorum:$("nQ").value, start:$("nStart").value || nextStart(), months:$("nMonths").value, night:$("nNight").value});
     if (planExists(planId(p))) { dupErr($("nErr"), planId(p)); return; }
     if (isDraft) { p.pool = poolOf().slice(); try { localStorage.removeItem(draftKey()); } catch(e) {} }
-    plan = p; base = null; isSample = false; isDraft = false; pick = null; mode = "pool";
+    leaveView(); plan = p; base = null; isSample = false; isDraft = false; pick = null; mode = "pool";
     closeModal(); renderAll(); queueSave(); toast("Plan created");
     if (returnHash && returnHash !== "#plan") { const r = returnHash; returnHash = ""; location.hash = r; }
   };
@@ -2002,23 +2065,46 @@ function openExisting(id){
   const d = fresh || (f && f.data); if (!d) return;
   if (isDraft && poolOf().length) { const keep = poolOf().slice(); plan = fixPlan(clone(d)); keep.forEach(x => { if (!poolOf().includes(x)) poolOf().push(x); }); try { localStorage.removeItem(draftKey()); } catch(e) {} }
   else plan = fixPlan(clone(d));
-  base = clone(d); isSample = false; isDraft = false; pick = null; mode = "pool";
+  base = clone(d); isSample = false; isDraft = false; pick = null; mode = "pool"; leaveView();
   try { localStorage.setItem(lastKey(), id); } catch(e) {}
   $("dupBanner").hidden = true; closeModal(); renderAll(); queueSave(); toast("Opened your saved plan");
 }
 function openDialog(){
-  const items = plans.filter(p => planSide(p.data) === sideNow()).sort((a,b) => (b.updatedAt||"").localeCompare(a.updatedAt||""));
+  // on the real site, plans from both sides are listed (a YW plan no longer "vanishes" under the YM switch)
+  const items = plans.filter(p => db ? planSide(p.data) === sideNow() : true).sort((a,b) => (b.updatedAt||"").localeCompare(a.updatedAt||""));
+  const other = p => planSide(p.data) !== sideNow() ? ` · <small>${planSide(p.data) === "yw" ? "Young Women" : "Young Men"}</small>` : "";
   modal(`<h2>Open a plan</h2>
-  <p class="hint">${db ? "Every ward's saved plans. Open yours to keep editing it; changes save automatically." : "Plans saved in this browser."}</p>
-  <div class="planlist">${items.length ? items.map(p => `<button type="button" class="planitem" data-open="${esc(p.id)}"><span><strong>${esc(p.ward)}</strong> · ${QNAME[p.quorum] || p.quorum}<br><small>${esc(p.start)} · ${p.months} months</small></span><small>Updated ${p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : "—"}</small></button>`).join("") : `<p class="hint">No saved plans yet. Create one with “New plan.”</p>`}
+  ${cloud ? `<p class="hint" style="margin-bottom:4px"><strong>Have a code?</strong></p>
+  <form class="codebox" id="codeForm"><input class="inp" id="codeIn" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Plan code, like TEAL-4821" aria-label="Plan code"><button class="btn primary" type="submit">Open</button></form>
+  <p class="hint imperr" id="codeErr" role="alert" hidden></p>
+  <p class="hint" style="margin-bottom:4px"><strong>Forgot your code?</strong> Enter the email you saved with and we'll email you the links.</p>
+  ${recoverBox()}
+  <p class="hint" style="margin-top:12px"><strong>On this device</strong></p>` : ""}
+  <p class="hint">${db ? "Every ward's saved plans. Open yours to keep editing it; changes save automatically." : cloud ? "Plans you've opened or made on this device." : "Plans saved in this browser."}</p>
+  <div class="planlist">${items.length ? items.map(p => `<button type="button" class="planitem" data-open="${esc(p.id)}"><span><strong>${esc(p.ward)}</strong> · ${QNAME[p.quorum] || p.quorum}${other(p)}<br><small>${esc(p.start)} · ${p.months} months${p.data && p.data.code ? " · " + esc(p.data.code) : ""}</small></span><small>Updated ${p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : "—"}</small></button>`).join("") : `<p class="hint">No saved plans yet. Create one with “New plan.”</p>`}
+  ${!db && plan && !isDraft && !isSample && !isView ? `<button type="button" class="planitem" id="nextYear"><span><strong>Start next year's plan</strong><br><small>Same settings and pool as ${esc(plan.ward)}, empty calendar</small></span></button>` : ""}
   <button type="button" class="planitem" data-open="__sample"><span><strong>Example plan</strong><br><small>${sideNow() === "yw" ? "Messengers of Hope sample" : "Teachers quorum sample"}</small></span><small>Not saved</small></button></div>
   <div class="acts"><button class="btn ghost" type="button" id="oClose">Close</button></div>`);
   $("oClose").onclick = closeModal;
+  if ($("nextYear")) $("nextYear").onclick = nextYearPlan;
+  if ($("codeForm")) {
+    wireRecover();
+    $("codeForm").onsubmit = async e => {
+      e.preventDefault(); const v = $("codeIn").value.trim(), er = $("codeErr");
+      if (!v) return;
+      if (looksLikeEmail(v)) { $("recIn").value = v; $("recForm").requestSubmit ? $("recForm").requestSubmit() : $("recForm").onsubmit(new Event("submit")); return; }
+      er.hidden = false; er.style.color = ""; er.textContent = "Opening…";
+      const res = await openByCode(v);
+      if (res === "ok") closeModal(); else { er.style.color = "var(--danger)"; er.textContent = OPEN_MSG[res] || "Couldn't open that plan."; }
+    };
+  }
   $("dlg").querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
     const id = b.dataset.open;
+    leaveView();
     if (id === "__sample") { plan = buildSample(); isSample = true; isDraft = false; base = null; }
-    else { const found = plans.find(x => x.id === id); if (!found) return; const fresh = !db ? storedPlan(id) : null; plan = fixPlan(clone(fresh || found.data)); base = clone(fresh || found.data); isSample = false; isDraft = false; try { localStorage.setItem(lastKey(), id); } catch(e){} }
-    pick = null; closeModal(); renderAll(); setSave(isSample ? "" : "Saved");
+    else { const found = plans.find(x => x.id === id); if (!found) return; const fresh = !db ? storedPlan(id) : null; plan = fixPlan(clone(fresh || found.data)); base = clone(fresh || found.data); isSample = false; isDraft = false; if (!db && GUIDE && GUIDE.setSide && planSide(plan) !== sideNow()) GUIDE.setSide(planSide(plan)); try { localStorage.setItem(lastKey(), id); } catch(e){} }
+    pick = null; closeModal(); renderAll(); if (isSample) setSave(""); else okState();
+    if (!isSample) syncNow();
   });
 }
 
@@ -2028,11 +2114,11 @@ function toast(t, ms){ const el = $("toast"); el.textContent = t; el.hidden = fa
 /* one spreadsheet cell: no tabs or line breaks, and nothing Sheets or Excel would run as a formula */
 const cellOut = v => { const t = String(v == null ? "" : v).replace(/[\t\r\n]+/g, " "); return /^[=+\-@]/.test(t) ? "'" + t : t; };
 function rowsOut(){
-  const out = [["Date","Day","Status","Activity","Category","Overnight","Est. cost","Holiday that week"]];
+  const out = [["Date","Day","Status","Activity","Category","Overnight","Est. cost","Holiday that week","Activity ID"]];
   genDates(plan).forEach(d => {
     const st = plan.status[d] || "", inf = slotInfo(plan.slots[d]);
     const stName = statusName(st);
-    out.push([d, DOW[dow(d)], stName, isBlocked(st) ? ((plan.why || {})[d] || "") : (inf ? inf.n : ""), isBlocked(st) || !inf ? "" : ((CATS[inf.c]||{n:inf.custom ? "Typed in" : ""}).n), inf && inf.ov && !isBlocked(st) ? "Yes" : "", inf && inf.cost && !isBlocked(st) ? inf.cost : "", weekHolidays(d).map(h => h.n).join("; ")]);
+    out.push([d, DOW[dow(d)], stName, isBlocked(st) ? ((plan.why || {})[d] || "") : (inf ? inf.n : ""), isBlocked(st) || !inf ? "" : ((CATS[inf.c]||{n:inf.custom ? "Typed in" : ""}).n), inf && inf.ov && !isBlocked(st) ? "Yes" : "", inf && inf.cost && !isBlocked(st) ? inf.cost : "", weekHolidays(d).map(h => h.n).join("; "), (() => { const s = plan.slots[d]; return s && s.id && !isBlocked(st) ? (ACT[s.id] && ACT[s.id].series ? s.id + ":" + (s.step || 0) : s.id) : ""; })()]);
   });
   return out.map(r => r.map(cellOut));
 }
@@ -2051,7 +2137,7 @@ $("dlBtn").onclick = async () => {
 };
 
 /* ---------- events ---------- */
-$("newBtn").onclick = newPlanDialog; $("bannerNew").onclick = () => { base = null; if (isSample) { loadDraft(); renderAll(); queueSave(); $("fWard").focus(); } else { plan = buildSample(); isSample = true; isDraft = false; pick = null; renderAll(); setSave(""); } }; $("openBtn").onclick = openDialog;
+$("newBtn").onclick = newPlanDialog; $("bannerNew").onclick = () => { base = null; leaveView(); if (isSample) { loadDraft(); renderAll(); queueSave(); $("fWard").focus(); } else { plan = buildSample(); isSample = true; isDraft = false; pick = null; renderAll(); setSave(""); } }; $("openBtn").onclick = openDialog;
 $("pickCancel").onclick = () => { pick = null; renderBank(); renderCal(); renderPick(); };
 $("search").addEventListener("input", e => { filters.q = e.target.value; renderBank(); });
 $("fitOnly").addEventListener("change", e => { filters.fit = e.target.checked; renderBank(); });
@@ -2177,6 +2263,376 @@ cal.addEventListener("click", e => {
   changed(); toast("Date added");
 });
 
+/* ---------- cloud: plan codes, syncing, links, import (only on the real site, never inside claude.ai) ---------- */
+// Local storage stays the fast copy and the offline fallback. A plan gets a code (TEAL-4821) the first time it
+// reaches the cloud; after that every save also goes to the cloud. "qyp-cb-<code>" holds the copy last synced
+// with the cloud, so edits made offline or on two devices merge cell by cell (mergePlans) instead of overwriting.
+let cloud = false, isView = false, cloudMeta = {}, pushing = false, pushAgain = false, forceVersion = false;
+let bootDone; const booted = new Promise(r => bootDone = r);
+const cloudPossible = () => !db && !(window.claude && window.claude.use) && /^https?:$/.test(location.protocol);
+const cbKey = c => "qyp-cb-" + c;
+function cbGet(c){ try { return c ? JSON.parse(localStorage.getItem(cbKey(c)) || "null") : null; } catch(e) { return null; } }
+function cbSet(c, p){ try { localStorage.setItem(cbKey(c), JSON.stringify(p)); } catch(e) {} }
+const touchDevice = () => !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+const editLink = () => cloudMeta.editUrl || (plan && plan.code ? location.origin + "/p/" + plan.code : "");
+const smsHref = (text) => "sms:?&body=" + encodeURIComponent(text);
+// the anonymous part the tracker reads: activity ids and dates only, nothing typed by a person
+function trackOf(p){
+  const placed = [];
+  genDates(p).forEach(d => { const s = (p.slots || {})[d]; if (s && s.id && ACT[s.id] && !isBlocked((p.status || {})[d])) placed.push([s.id, d]); });
+  return {side: planSide(p), night: Number(p.night), start: p.start, months: Number(p.months), pool: (p.pool || []).filter(id => ACT[id]), placed};
+}
+async function api(path, opts){
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(path, Object.assign({headers: {"content-type": "application/json"}, signal: ctl.signal, cache: "no-store"}, opts || {}));
+    let body = {}; try { body = await r.json(); } catch(e) {}
+    return {status: r.status, ok: r.ok, body};
+  } finally { clearTimeout(t); }
+}
+// write the open plan to this device (moving it if its ward/quorum/start changed on another device)
+function writeLocal(oldId){
+  const id = planId(plan), out = clone(plan); delete out.sample;
+  try {
+    if (oldId && oldId !== id) { localStorage.removeItem("qyp-plan-" + oldId); plans = plans.filter(x => x.id !== oldId); }
+    localStorage.setItem("qyp-plan-" + id, JSON.stringify(out)); localStorage.setItem(lastKey(), id);
+  } catch(e) {}
+  base = clone(out); upsertPlan(id, out);
+}
+function leaveView(){ if (isView) { isView = false; readOnly = false; setRO(""); } }
+function okState(){ setSave(cloud && plan && plan.code ? "Saved ✓" : "Saved", false); }
+
+async function cloudPush(){
+  if (!cloud || !plan || isSample || isDraft || isView || readOnly) return;
+  if (pushing) { pushAgain = true; return; }
+  pushing = true;
+  try {
+    for (let tries = 0; tries < 4; tries++) {
+      const body = clone(plan); delete body.sample;
+      const cb = plan.code ? cbGet(plan.code) : null;
+      const r = await api("/api/plan", {method: "POST", body: JSON.stringify({code: plan.code || null, prev: cb ? cb.updatedAt : null, plan: body, track: trackOf(plan), restore: forceVersion || undefined})});
+      if (r.status === 201) {
+        // first time in the cloud: the code becomes part of the plan (a new updatedAt, so other tabs pick it up)
+        const oldId = planId(plan);
+        plan.code = r.body.code; cloudMeta = {editUrl: r.body.editUrl, viewUrl: r.body.viewUrl, emails: 0};
+        cbSet(plan.code, r.body.plan);
+        plan.updatedAt = new Date().toISOString(); writeLocal(oldId);
+        renderCloud(); maybeKeepCard();
+        continue; // save once more so the cloud copy carries this updatedAt
+      }
+      if (r.ok) { cbSet(plan.code, body); forceVersion = false; if (!saveTimer) okState(); break; }
+      if (r.status === 409 && r.body.plan) {
+        const srv = fixPlan(r.body.plan), oldId = planId(plan);
+        plan = fixPlan(mergePlans(cbGet(plan.code), plan, srv)); plan.code = srv.code;
+        cbSet(srv.code, srv); writeLocal(oldId); renderAll(); toast("Updated with changes from another device");
+        continue;
+      }
+      if (r.status === 404 && plan.code) { delete plan.code; continue; } // the code is gone: make a new cloud plan
+      throw new Error("HTTP " + r.status);
+    }
+  } catch (e) { setSave("Offline: saved on this device, will sync", true); }
+  pushing = false;
+  if (pushAgain) { pushAgain = false; cloudPush(); }
+}
+// pick up edits made on another device (only when nothing here is waiting to be saved)
+async function cloudPull(){
+  if (!cloud || !plan || !plan.code || isDraft || isSample || isView || pushing || saveTimer || saving) return;
+  const cb = cbGet(plan.code);
+  if (!cb || cb.updatedAt !== plan.updatedAt) return cloudPush(); // unsynced edits here: send them first
+  let r; try { r = await api("/api/plan/" + encodeURIComponent(plan.code)); } catch(e) { return; }
+  if (!r.ok || !r.body.plan || !plan || pushing || saveTimer) return;
+  cloudMeta = {editUrl: r.body.editUrl, viewUrl: r.body.viewUrl, emails: r.body.emails};
+  if (r.body.updatedAt !== plan.updatedAt) {
+    const oldId = planId(plan);
+    plan = fixPlan(r.body.plan); cbSet(plan.code, r.body.plan); writeLocal(oldId);
+    if (pick && pick.src === "date" && !plan.slots[pick.date]) pick = null;
+    renderAll(); toast("Updated from another device");
+  }
+  renderCloud(); okState();
+}
+function syncNow(){ if (!cloud || !plan || isDraft || isSample || isView) return; if (!plan.code || (cbGet(plan.code) || {}).updatedAt !== plan.updatedAt) cloudPush(); else cloudPull(); }
+
+/* ---------- open by code, by link, view-only ---------- */
+const looksLikeEmail = s => /@/.test(s);
+async function openByCode(input, quiet){
+  if (!cloud) { toast("Plan codes work on youthactivityguide.org"); return "off"; }
+  const code = String(input || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!/^[A-Z]{3,8}[2-9]{4}$/.test(code)) return "bad";
+  let r; try { r = await api("/api/plan/" + encodeURIComponent(code)); } catch(e) { return "offline"; }
+  if (r.status === 404) return "notfound";
+  if (r.status === 429) return "toomany";
+  if (!r.ok || !r.body.plan) return "offline";
+  const srv = fixPlan(r.body.plan);
+  const mine = plans.find(x => x.data && x.data.code === srv.code);
+  const clash = plans.find(x => x.id === planId(srv) && (!mine || x.id !== mine.id) && x.data && x.data.code !== srv.code);
+  if (clash) return "clash";
+  leaveView();
+  let p = srv;
+  if (mine) { const cb = cbGet(srv.code); if (cb && mine.data.updatedAt !== cb.updatedAt) p = fixPlan(mergePlans(cb, mine.data, srv)); }
+  if (isDraft && poolOf().length) { const keep = poolOf().slice(); p.pool = p.pool || []; keep.forEach(x => { if (!p.pool.includes(x)) p.pool.push(x); }); try { localStorage.removeItem(draftKey()); } catch(e) {} }
+  plan = p; isSample = false; isDraft = false; pick = null; mode = "pool";
+  cloudMeta = {editUrl: r.body.editUrl, viewUrl: r.body.viewUrl, emails: r.body.emails};
+  cbSet(srv.code, r.body.plan);
+  if (GUIDE && GUIDE.setSide && planSide(plan) !== sideNow()) GUIDE.setSide(planSide(plan));
+  writeLocal(mine ? mine.id : null);
+  renderAll(); okState();
+  if (p !== srv) cloudPush();
+  if (!quiet) toast("Opened plan " + srv.code);
+  return "ok";
+}
+const OPEN_MSG = {bad: "That doesn't look like a plan code. Codes look like TEAL-4821.", notfound: "No plan has that code. Check it and try again.", toomany: "Too many tries. Wait an hour and try again.", offline: "Can't reach saved plans right now. Check your connection.", clash: "A different plan with the same ward, group and start month is saved on this device. Rename that one in Plan settings, then try this code again.", off: "Plan codes work on youthactivityguide.org."};
+async function openView(vid){
+  if (!cloud) { toast("View-only links work on youthactivityguide.org"); return; }
+  let r; try { r = await api("/api/view/" + encodeURIComponent(vid)); } catch(e) { r = {ok: false}; }
+  if (!r.ok || !r.body.plan) { toast(r.status === 404 ? "That view-only link didn't match a plan" : "Can't reach saved plans right now", 4000); return; }
+  plan = fixPlan(r.body.plan); delete plan.code; isView = true; readOnly = true; isSample = false; isDraft = false; pick = null;
+  if (GUIDE && GUIDE.setSide && planSide(plan) !== sideNow()) GUIDE.setSide(planSide(plan));
+  setRO("View-only copy. You can look, but changes aren't saved. Ask whoever shared this link with you for the edit link.");
+  renderAll(); setSave("");
+}
+async function hashAction(){
+  const h = (location.hash || "").slice(1); let m;
+  if ((m = /^plan=(.+)$/.exec(h))) { history.replaceState(null, "", "#plan"); await booted; const res = await openByCode(decodeURIComponent(m[1])); if (res !== "ok") toast(OPEN_MSG[res] || "Couldn't open that plan", 5000); }
+  else if ((m = /^view=(.+)$/.exec(h))) { history.replaceState(null, "", "#plan"); await booted; openView(decodeURIComponent(m[1])); }
+}
+window.addEventListener("hashchange", hashAction);
+
+/* ---------- the code bar, share, email, keep-it card ---------- */
+function renderCloud(){
+  const show = cloud && !!plan && !!plan.code && !isDraft && !isSample && !isView;
+  $("cloudBar").hidden = !show; $("cloudNote").hidden = !cloud || isView;
+  if (!show) { $("keepCard").hidden = true; return; }
+  $("cbTitle").textContent = `${plan.ward} · ${QNAME[plan.quorum] || plan.quorum} · ${plan.start.slice(0, 4)}`;
+  $("cbCode").textContent = plan.code;
+  const t = $("cbText"); t.hidden = !touchDevice(); t.href = smsHref(`Our youth activity plan: ${editLink()} (plan code ${plan.code})`);
+  const k = $("keepText"); k.hidden = !touchDevice(); k.href = t.href;
+  $("keepCode").textContent = plan.code;
+}
+function maybeKeepCard(){
+  if (!cloud || !plan || !plan.code || isView || readOnly || !$("keepCard").hidden) return;
+  let n = 0, done = false; try { n = Number(localStorage.getItem("qyp-keep-n") || 0); done = localStorage.getItem("qyp-keep-" + plan.code) === "1"; } catch(e) {}
+  if (done || n >= 2 || !trackOf(plan).placed.length) return;
+  try { localStorage.setItem("qyp-keep-n", String(n + 1)); localStorage.setItem("qyp-keep-" + plan.code, "1"); } catch(e) {}
+  renderCloud(); $("keepCard").hidden = false;
+}
+async function copyText(t, msg){
+  try { await navigator.clipboard.writeText(t); toast(msg || "Copied"); }
+  catch(e) { modal(`<h2>Copy this</h2><input class="inp" id="cpIn" style="width:100%" readonly value="${esc(t)}"><div class="acts"><button class="btn" type="button" id="cpClose">Close</button></div>`); $("cpClose").onclick = closeModal; $("cpIn").select(); }
+}
+function linkRow(id, url){ return `<div class="linkout"><input class="inp" id="${id}" readonly value="${esc(url)}" aria-label="Link"><button type="button" class="btn" data-copy="${id}">Copy</button></div>`; }
+function wireCopies(){ $("dlg").querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copyText($(b.dataset.copy).value, "Link copied")); }
+function shareDialog(){
+  if (!plan || !plan.code) return;
+  const edit = editLink(), view = cloudMeta.viewUrl || "";
+  modal(`<h2>Share this plan</h2>
+  <p class="hint"><strong>Anyone with this link can edit.</strong> Share it with your presidency and advisers.</p>
+  ${linkRow("shEdit", edit)}
+  ${view ? `<p class="hint">View-only link for youth and parents: they can see the plan but not change it.</p>${linkRow("shView", view)}` : ""}
+  <p class="hint">Tip: put the link in your ward calendar or presidency notes so the next adviser can find it.</p>
+  <div class="acts">${navigator.share ? `<button class="btn primary" type="button" id="shNative">Share…</button>` : ""}<button class="btn ghost" type="button" id="shClose">Close</button></div>`);
+  wireCopies(); $("shClose").onclick = closeModal;
+  if ($("shNative")) $("shNative").onclick = () => navigator.share({title: "Youth activity plan", text: `Our youth activity plan (code ${plan.code}). Anyone with this link can edit.`, url: edit}).catch(() => {});
+}
+const TYPO = {"gmial.com":"gmail.com","gmai.com":"gmail.com","gmal.com":"gmail.com","gmail.co":"gmail.com","gamil.com":"gmail.com","yaho.com":"yahoo.com","yahoo.co":"yahoo.com","hotmial.com":"hotmail.com","outlok.com":"outlook.com","icloud.co":"icloud.com","iclod.com":"icloud.com"};
+function emailDialog(){
+  if (!plan) return;
+  if (!plan.code) { toast("Your plan hasn't reached the cloud yet. Try again when you're online.", 4000); return; }
+  $("keepCard").hidden = true;
+  modal(`<h2>Email me the link</h2>
+  <p class="hint">Who should be able to pull this plan back up? We'll email each person the link now, and any of these emails can get it again later with “Forgot your code?”.</p>
+  <div id="emList"><div class="emrow"><input class="inp" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-label="Email"></div></div>
+  <button type="button" class="linkbtn" id="emMore">+ Add another leader's email</button>
+  <p id="emTypo" class="hint" hidden></p>
+  <label class="fitrow" style="margin-top:8px"><input type="checkbox" id="emAdult"> I'm 18 or older (adult leaders only; youth can ask their adviser to add theirs)</label>
+  <p class="hint">We only use these emails to send links to this plan. No newsletters. Every email has a link to remove it. <a href="#privacy" id="emPriv">Privacy</a></p>
+  <p class="hint" id="emMsg" role="status" hidden></p>
+  <div class="acts"><button class="btn ghost" type="button" id="emCancel">Cancel</button><button class="btn primary" type="button" id="emSend">Send the link</button></div>`);
+  $("emCancel").onclick = closeModal; $("emPriv").onclick = closeModal;
+  $("emMore").onclick = () => { const l = $("emList"); if (l.children.length >= 5) return; l.insertAdjacentHTML("beforeend", `<div class="emrow"><input class="inp" type="email" autocomplete="off" inputmode="email" placeholder="another.leader@example.com" aria-label="Another email"></div>`); l.lastElementChild.querySelector("input").focus(); if (l.children.length >= 5) $("emMore").hidden = true; };
+  $("emList").addEventListener("input", () => {
+    const sug = [...$("emList").querySelectorAll("input")].map(i => i.value.trim().toLowerCase()).map(v => { const d = v.split("@")[1]; return d && TYPO[d] ? v.split("@")[0] + "@" + TYPO[d] : null; }).filter(Boolean);
+    $("emTypo").hidden = !sug.length; if (sug.length) $("emTypo").textContent = "Check: did you mean " + sug.join(", ") + "?";
+  });
+  $("emSend").onclick = async () => {
+    const msg = $("emMsg"), say = (t, err) => { msg.hidden = false; msg.textContent = t; msg.style.color = err ? "var(--danger)" : ""; };
+    const emails = [...$("emList").querySelectorAll("input")].map(i => i.value.trim()).filter(Boolean);
+    if (!emails.length) return say("Type at least one email.", true);
+    if (emails.some(e => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e))) return say("Check the email address.", true);
+    if (!$("emAdult").checked) return say("Please confirm you're 18 or older. Youth can use the plan code or ask their adviser.", true);
+    $("emSend").disabled = true; say("Sending…");
+    let r; try { r = await api("/api/plan/" + encodeURIComponent(plan.code) + "/emails", {method: "POST", body: JSON.stringify({emails, adult: true})}); } catch(e) { r = {ok: false, body: {}}; }
+    $("emSend").disabled = false;
+    if (r.ok && r.body.sent === emails.length) { cloudMeta.emails = r.body.emails; say(`Sent! Look for an email from Youth Activity Guide${emails.length > 1 ? " in each inbox" : ""}. Check spam if it's not there in a few minutes.`); $("emSend").hidden = true; $("emCancel").textContent = "Done"; return; }
+    if (r.ok) { cloudMeta.emails = r.body.emails; msg.hidden = false; msg.style.color = ""; msg.innerHTML = `${r.body.capped ? "We've hit today's email limit, so" : "Some emails couldn't be sent right now, so"} copy your link instead. ${r.body.sent ? "(" + r.body.sent + " sent.)" : ""} The email${emails.length > 1 ? "s are" : " is"} saved on the plan for “Forgot your code?”.${linkRow("emLink", editLink())}`; wireCopies(); return; }
+    say(r.body && r.body.error ? r.body.error : "Couldn't send right now. Copy your link instead.", true);
+  };
+}
+async function versionsDialog(){
+  if (!plan || !plan.code) return;
+  modal(`<h2>Earlier versions</h2><p class="hint">Saved about every 10 minutes while someone edits (the last 30 are kept). Restoring one makes it the current plan; the version you have now stays in this list.</p><div class="verlist" id="verList"><p class="loading">Loading…</p></div><div class="acts"><button class="btn ghost" type="button" id="vClose">Close</button></div>`);
+  $("vClose").onclick = closeModal;
+  let r; try { r = await api("/api/plan/" + encodeURIComponent(plan.code) + "/versions"); } catch(e) { r = {ok: false}; }
+  if (!r.ok) { $("verList").innerHTML = `<p class="hint">Can't load earlier versions right now.</p>`; return; }
+  const vs = r.body.versions || [];
+  $("verList").innerHTML = vs.length ? vs.map((v, i) => `<div class="planitem"><span><strong>${new Date(v.savedAt).toLocaleString([], {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"})}</strong>${i === 0 ? " · latest" : ""}<br><small>${v.placed} planned</small></span>${i === 0 ? "" : `<button type="button" class="btn" data-ver="${v.id}">Restore</button>`}</div>`).join("") : `<p class="hint">No earlier versions yet.</p>`;
+  $("verList").querySelectorAll("[data-ver]").forEach(b => b.onclick = async () => {
+    let v; try { v = await api("/api/plan/" + encodeURIComponent(plan.code) + "/versions/" + b.dataset.ver); } catch(e) { v = {ok: false}; }
+    if (!v.ok || !v.body.plan) { toast("Couldn't restore that version"); return; }
+    const oldId = planId(plan), code = plan.code;
+    const other = fixPlan(v.body.plan), clashes = planId(other) !== oldId && plans.some(x => x.id === planId(other) && x.data && x.data.code !== code);
+    if (clashes) { toast("That version's ward and start month match another plan on this device. Rename that one first.", 5000); return; }
+    plan = other; plan.code = code; plan.updatedAt = new Date().toISOString();
+    writeLocal(oldId); forceVersion = true; closeModal(); renderAll(); queueSave(); emitPool(); toast("Earlier version restored");
+  });
+}
+function recoverBox(){
+  return `<form class="codebox" id="recForm"><input class="inp" id="recIn" type="email" inputmode="email" autocomplete="email" placeholder="The email you saved with" aria-label="Email you saved with"><button class="btn" type="submit">Email me my plans</button></form><p class="hint" id="recMsg" role="status" hidden></p>`;
+}
+function wireRecover(){
+  const f = $("recForm"); if (!f) return;
+  f.onsubmit = async e => {
+    e.preventDefault(); const m = $("recMsg"), v = $("recIn").value.trim(); m.hidden = false; m.style.color = "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { m.style.color = "var(--danger)"; m.textContent = "Check the email address."; return; }
+    m.textContent = "Sending…";
+    let r; try { r = await api("/api/recover", {method: "POST", body: JSON.stringify({email: v})}); } catch(err) { r = {ok: false, body: {}}; }
+    m.textContent = r.ok ? "If that email is on any plans, we just sent the links. Check your spam folder too. Nothing there? Ask another leader in your ward: anyone with the link can add you." : (r.body && r.body.error) || "Can't reach saved plans right now. Check your connection.";
+    if (!r.ok) m.style.color = "var(--danger)";
+  };
+}
+// "Start next year's plan": same settings and pool, empty calendar, its own new code
+function nextYearPlan(){
+  if (!plan || isDraft || isSample) return;
+  const [y, m] = plan.start.split("-").map(Number);
+  const p = newPlanObj({ward: plan.ward, quorum: plan.quorum, start: `${y + 1}-${pad(m)}`, months: plan.months, night: plan.night, advA: (plan.advisers || [])[0], advB: (plan.advisers || [])[1]});
+  if (planSide(plan) === "yw") p.side = "yw";
+  p.pool = (plan.pool || []).slice();
+  if (planExists(planId(p))) { closeModal(); toast("A plan for that ward, group and start month already exists. Open it from Open a plan.", 5000); return; }
+  leaveView(); plan = p; base = null; isSample = false; isDraft = false; pick = null; mode = "pool";
+  closeModal(); renderAll(); queueSave(); toast(`Started your ${y + 1} plan`);
+}
+
+/* ---------- import from Google Sheets (pasted) or a .csv file in the export's format ---------- */
+function parseTable(text){
+  text = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const lines = text.split("\n").filter(l => l.trim());
+  if (!lines.length) return [];
+  if (lines.slice(0, 5).some(l => l.includes("\t"))) return lines.map(l => l.split("\t"));
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim()));
+}
+function parseDateCell(v){
+  v = String(v || "").trim().replace(/^'/, "");
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v);
+  if (m) return ymd(+m[1], +m[2] - 1, +m[3]);
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(v);
+  if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; const d = new Date(y, +m[1] - 1, +m[2]); if (d.getMonth() === +m[1] - 1) return ymd(y, +m[1] - 1, +m[2]); }
+  const t = Date.parse(v); if (!isNaN(t) && /[a-z]/i.test(v) && /\d{4}/.test(v)) { const d = new Date(t); return ymd(d.getFullYear(), d.getMonth(), d.getDate()); }
+  return null;
+}
+const normName = s => String(s || "").toLowerCase().replace(/^'/, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+function matchActivity(name, idCell){
+  const idv = String(idCell || "").trim().replace(/^'/, "");
+  if (idv) { const [id, st] = idv.split(":"); if (ACT[id]) return {id, step: ACT[id].series ? Math.max(0, Math.min(Number(st) || 0, ACT[id].series.steps.length - 1)) : undefined}; }
+  const n = normName(name); if (!n) return null;
+  const pool = Object.values(ACT).filter(fitsSide);
+  // series rows are exported as "Fishing month 2/4: Casting practice"
+  const sm = /^(.*?) (\d+) (\d+) /.exec(n + " ");
+  for (const a of pool) if (a.series && sm && normName(a.series.n) === sm[1]) return {id: a.id, step: Math.max(0, Math.min(Number(sm[2]) - 1, a.series.steps.length - 1))};
+  let hit = pool.find(a => normName(a.n) === n); if (hit) return {id: hit.id};
+  const near = pool.filter(a => { const an = normName(a.n); return an.length > 6 && n.length > 6 && (an.startsWith(n) || n.startsWith(an)); });
+  if (near.length === 1) return {id: near[0].id};
+  return null;
+}
+const STATUS_BY_NAME = () => { const m = {}; STATUSES.forEach(s => m[normName(s[1])] = s[0]); m[normName("Age-group activity")] = ""; m[normName("Quorum activity")] = ""; return m; };
+function readImport(text){
+  const rows = parseTable(text);
+  let head = rows.findIndex(r => r.some(c => /^date$/i.test(String(c).trim())) && r.some(c => /^activity$/i.test(String(c).trim())));
+  let col = {date: 0, status: 2, act: 3, id: 8};
+  if (head >= 0) { const h = rows[head].map(c => String(c).trim().toLowerCase()); col = {date: h.indexOf("date"), status: h.indexOf("status"), act: h.indexOf("activity"), id: h.findIndex(x => x === "activity id" || x === "id")}; }
+  const body = rows.slice(head + 1), SBN = STATUS_BY_NAME();
+  const items = [], unknown = [], skipped = [];
+  body.forEach((r, i) => {
+    const d = parseDateCell(r[col.date]);
+    if (!d) { if (r.join("").trim()) skipped.push({row: i + 1 + (head + 1), text: r.slice(0, 4).join(" | ")}); return; }
+    const stName = col.status >= 0 ? normName(r[col.status]) : "", act = col.act >= 0 ? String(r[col.act] || "").trim().replace(/^'/, "") : "";
+    const status = stName in SBN ? SBN[stName] : "";
+    if (isBlocked(status)) { items.push({d, status, why: act}); return; }
+    if (!act && !(col.id >= 0 && r[col.id])) { items.push({d, status}); return; }
+    const m = matchActivity(act, col.id >= 0 ? r[col.id] : "");
+    if (m) items.push({d, status, id: m.id, step: m.step});
+    else { items.push({d, status, text: act}); unknown.push({d, text: act}); }
+  });
+  return {items, unknown, skipped};
+}
+function importDialog(){
+  modal(`<h2>Import a plan</h2>
+  <p class="hint">Bring back a plan you copied to Google Sheets or downloaded as .csv. In Sheets, select the whole table (header row too), copy, and paste it here. Or pick the .csv file. It becomes a <strong>new</strong> plan with its own code; nothing you already have is changed.</p>
+  <textarea class="inp" id="imText" style="width:100%;height:150px;font-family:var(--f-mono);font-size:.8rem" placeholder="Paste here"></textarea>
+  <p class="hint">or <input type="file" id="imFile" accept=".csv,text/csv,.tsv,text/plain"></p>
+  <div id="imPrev"></div>
+  <div class="grid" id="imSet" hidden>
+    <div class="field" style="grid-column:1/-1"><label for="imWard">Ward name</label><input class="inp" id="imWard" type="text"></div>
+    <div class="field"><label for="imQ">${sideNow() === "yw" ? "Age group" : "Quorum"}</label><select class="sel" id="imQ">${QOPTS().map((o, i) => `<option value="${o[0]}"${i === 1 ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select></div>
+  </div>
+  <p class="hint imperr" id="imErr" hidden></p>
+  <div class="acts"><button class="btn ghost" type="button" id="imCancel">Cancel</button><button class="btn primary" type="button" id="imGo" disabled>Import as a new plan</button></div>`);
+  let parsed = null;
+  $("imCancel").onclick = closeModal;
+  const preview = () => {
+    parsed = readImport($("imText").value);
+    const {items, unknown, skipped} = parsed, n = items.filter(x => x.id).length;
+    $("imSet").hidden = !items.length; $("imGo").disabled = !items.length;
+    $("imPrev").innerHTML = !items.length ? ($("imText").value.trim() ? `<p class="hint imperr">No dated rows found. Copy the whole table, including the Date column.</p>` : "") :
+      `<p class="hint"><strong>${items.length}</strong> dates found, <strong>${n}</strong> activities matched.</p>` +
+      (unknown.length ? `<p class="hint">These didn't match an activity in the guide. They'll come in as typed-in text on their dates, so nothing is lost; you can swap them for guide activities later:</p><ul class="hint">${unknown.slice(0, 30).map(u => `<li>${esc(u.d)}: ${esc(u.text)}</li>`).join("")}${unknown.length > 30 ? `<li>…and ${unknown.length - 30} more</li>` : ""}</ul>` : "") +
+      (skipped.length ? `<p class="hint imperr">${skipped.length} row${skipped.length === 1 ? " has" : "s have"} no date we could read and won't be imported: ${skipped.slice(0, 5).map(s => esc(s.text)).join("; ")}${skipped.length > 5 ? "…" : ""}</p>` : "");
+  };
+  $("imText").addEventListener("input", preview);
+  $("imFile").onchange = () => { const f = $("imFile").files[0]; if (!f) return; if (f.size > 2e6) { toast("That file is too big"); return; } f.text().then(t => { $("imText").value = t; preview(); }); };
+  $("imGo").onclick = () => {
+    const err = $("imErr"), ward = $("imWard").value.trim();
+    if (!parsed || !parsed.items.length) return;
+    if (!ward) { err.textContent = "Enter a ward name for the imported plan."; err.hidden = false; return; }
+    const ds = parsed.items.map(x => x.d).sort(), first = ds[0], last = ds[ds.length - 1];
+    const counts = {}; parsed.items.forEach(x => { const w = new Date(x.d + "T12:00").getDay(); counts[w] = (counts[w] || 0) + 1; });
+    const night = Number(Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0]);
+    const span = (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1;
+    const months = span <= 3 ? 3 : span <= 6 ? 6 : 12;
+    const p = newPlanObj({ward, quorum: $("imQ").value, start: first.slice(0, 7), months, night});
+    p.status = {};
+    parsed.items.forEach(x => {
+      if (x.status) p.status[x.d] = x.status;
+      if (x.why) (p.why ||= {})[x.d] = x.why;
+      if (x.id) { p.slots[x.d] = x.step !== undefined ? {id: x.id, step: x.step} : {id: x.id}; if (!p.pool.includes(x.id)) p.pool.push(x.id); }
+      else if (x.text) p.slots[x.d] = {text: x.text};
+    });
+    const inPlan = new Set(genDates(p)); parsed.items.forEach(x => { if (!inPlan.has(x.d)) (p.extra ||= []).push(x.d); });
+    if (planExists(planId(p))) { dupErr(err, planId(p)); return; }
+    leaveView(); plan = p; base = null; isSample = false; isDraft = false; pick = null; mode = "pool";
+    closeModal(); renderAll(); queueSave(); toast(`Imported ${parsed.items.length} dates as a new plan`);
+  };
+}
+$("importBtn").onclick = importDialog;
+$("cbShare").onclick = shareDialog; $("cbEmail").onclick = emailDialog; $("keepEmail").onclick = emailDialog;
+$("cbCopy").onclick = () => copyText(editLink(), "Link copied. Anyone with this link can edit.");
+$("cbCopyCode").onclick = () => copyText(plan && plan.code || "", "Code copied");
+$("keepCopy").onclick = () => { copyText(editLink(), "Link copied"); $("keepCard").hidden = true; };
+$("keepNo").onclick = () => { $("keepCard").hidden = true; };
+$("keepText").addEventListener("click", () => { $("keepCard").hidden = true; });
+$("cbVersions").onclick = versionsDialog;
+window.addEventListener("online", () => syncNow());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
+setInterval(() => { if (document.visibilityState === "visible" && !$("planner").hidden) syncNow(); }, 20000);
+
 /* ---------- other tabs ---------- */
 window.addEventListener("storage", e => {
   if (!e.key || db) return;
@@ -2202,13 +2658,15 @@ window.addEventListener("storage", e => {
 /* ---------- Young Men / Young Women switch ---------- */
 window.addEventListener("ymside", () => {
   if (planSide(plan) !== sideNow()) {
+    leaveView();
     let loaded = false;
     try { const last = localStorage.getItem(lastKey()); const f = plans.find(p => p.id === last && planSide(p.data) === sideNow()); if (f) { const fresh = !db ? storedPlan(f.id) : null; plan = fixPlan(clone(fresh || f.data)); base = clone(fresh || f.data); isSample = false; isDraft = false; loaded = true; } } catch(e) {}
     if (!loaded) loadDraft();
     pick = null; filters.cat = ""; mode = "pool";
   }
   renderChips(); renderAll();
-  setSave(isDraft ? "Not saved yet: add your ward name" : (isSample ? "" : "Saved"), isDraft);
+  if (isDraft) setSave("Not saved yet: add your ward name", true); else if (isSample) setSave(""); else okState();
+  if (cloud) syncNow();
 });
 
 /* ---------- boot ---------- */
@@ -2224,14 +2682,19 @@ renderChips(); renderAll();
   if (user) { try { const w = await user.can("data.write"); if (w === false) { readOnly = true; setRO("You can view every ward's plans here, but only contributors can create or change them."); renderAll(); } } catch(e) {} }
 
   if (!db) {
-    setSave("Saving in this browser only", true);
+    cloud = cloudPossible();
+    setSave(cloud ? "" : "Saving in this browser only", !cloud);
     try {
       for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("qyp-plan-")) { const d = JSON.parse(localStorage.getItem(k)); plans.push({id:k.slice(9), ward:d.ward, quorum:d.quorum, start:d.start, months:d.months, updatedAt:d.updatedAt, data:d}); } }
       const last = localStorage.getItem(lastKey()); const f = plans.find(p => p.id === last && planSide(p.data) === sideNow());
-      if (f) { plan = fixPlan(clone(f.data)); base = clone(f.data); isSample = false; isDraft = false; renderAll(); setSave("Saved in this browser only", true); }
+      if (f) { plan = fixPlan(clone(f.data)); base = clone(f.data); isSample = false; isDraft = false; renderAll(); if (cloud) okState(); else setSave("Saved in this browser only", true); }
     } catch(e) {}
+    bootDone(); renderCloud();
+    if (cloud) syncNow();
+    hashAction();
     return;
   }
+  bootDone(); hashAction();
   setSave("Loading plans…");
   let first = true;
   const timer = setTimeout(() => setSave("Can't reach saved plans yet", true), 10000);

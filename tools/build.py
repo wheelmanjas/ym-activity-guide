@@ -564,7 +564,7 @@ function loadingPage(h, failed){
 }
 function render(h, mode, first){
   const nav = document.getElementById("nav"); if (nav && nav.classList.contains("open")) setMenu(false);
-  const isPlan = h === "plan";
+  const isPlan = h === "plan" || /^(plan|view)=/.test(h);
   document.getElementById("planner").hidden = !isPlan; app.hidden = isPlan;
   if (isPlan) { setNavCurrent("plan"); const st = document.getElementById("siteToast"); if (st) st.hidden = true; settle(h, mode, first); return; }
   if (h.startsWith("a-")) { const t = ACT[h.slice(2)]; if (t && t.side !== "both" && t.side !== SIDE) { const tw = typeof twinOf === "function" ? twinOf(t, SIDE) : null; if (tw) { history.replaceState(null, "", "#a-" + tw.id); curHash = "#a-" + tw.id; return render("a-" + tw.id, mode, first); } setSide(t.side, false); } }
@@ -587,6 +587,7 @@ function render(h, mode, first){
   else if (h === "money") html = moneyPage();
   else if (h === "series") html = series();
   else if (h === "leaders") html = leaders();
+  else if (h === "privacy") html = privacy();
   else if (h === "submit") html = submit();
   else html = notFound();
   app.innerHTML = html;
@@ -602,7 +603,7 @@ function settle(h, mode, first){
   window.scrollTo(0, mode === "restore" ? (SCROLL["#" + h] || 0) : 0);
   app.querySelectorAll(".tblwrap").forEach(t => { t.tabIndex = 0; t.setAttribute("role", "region"); t.setAttribute("aria-label", "Table (scrolls sideways on small screens)"); });
   if (first) return;
-  const t = h === "plan" ? document.querySelector("#planner h1") : app.querySelector("h1");
+  const t = (h === "plan" || /^(plan|view)=/.test(h)) ? document.querySelector("#planner h1") : app.querySelector("h1");
   if (t) { t.tabIndex = -1; t.focus({preventScroll:true}); }
 }
 /* phones: Menu button opens the nav links */
@@ -643,6 +644,26 @@ rep('''      setSide(s, false);
 # prefetch: nothing big to prefetch any more; nothing else needed
 
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(s)
+# activity names for the private /tracker page (ids exactly as the planner stores them)
+src0 = open(SRC_FILE, encoding='utf-8').read()
+NAMES = {}
+def nm(i, n, side):
+    if not ID_OK.match(i): sys.exit('bad id ' + i)
+    NAMES[i] = {'n': n, 'side': side}
+_i = src0.index('const RAW = ['); _blk = src0[_i:src0.index('];', _i)]
+for i, n, c in re.findall(r'\["([^"]+)","((?:[^"\\]|\\.)*)","(\w+)"', _blk):
+    nm(i, json.loads('"' + n + '"'), 'both' if c == 'cp' and i != 'c_apcamp' else 'ym')
+_i = src0.index('const SERIES = [\n'); 
+for i, n in re.findall(r'id:"(\w+)",n:"([^"]+)"', src0[_i:src0.index('];', _i)]): nm(i, n, 'both')
+for x in data('SERIES'): nm(x['id'], x['n'], x.get('side') or 'both')
+for r in data('A'): nm(r[0], r[1], 'ym')
+for r in data('AW'): nm(r[0], r[1], 'yw')
+for r in data('COMBINED'): nm('x-' + r[0], r[1], 'both')
+nm('c_ywcamp', 'Young Women camp', 'yw')
+assert len(NAMES) > 300, len(NAMES)
+open(os.path.join(OUT, 'data/names.json'), 'w', encoding='utf-8').write(dump(NAMES))
+# Pages Functions run only on these paths; everything else is served as a static file (free, no Function call)
+open(os.path.join(OUT, '_routes.json'), 'w').write(json.dumps({"version": 1, "include": ["/api/*", "/p/*", "/v/*", "/tracker"], "exclude": []}, indent=2) + "\n")
 # Cloudflare Pages headers: data files keep Pages' default (revalidate every time) so a hand edit is never served stale
 open(os.path.join(OUT, '_headers'), 'w').write('''/img/*
   Cache-Control: public, max-age=86400
